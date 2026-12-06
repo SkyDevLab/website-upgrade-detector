@@ -86,14 +86,25 @@ export const reactDetector: LibraryDetector = {
       }
     }
 
-    // 4. DOM inspection (data-reactroot or fiber keys or context domAttributes)
+    // 4. DOM inspection (data-reactroot, React Fiber keys, or Next.js runtime)
     if (context?.domAttributes) {
       const hasReactAttr = context.domAttributes.some((a) =>
         a.name === 'data-reactroot' || a.name.startsWith('data-reactid')
       );
-      if (hasReactAttr) {
+      const hasReactFiber = context.domAttributes.some((a) => a.name === 'react-fiber');
+      const hasNextJs = context.domAttributes.some((a) => a.name === 'nextjs-react');
+
+      if (hasReactFiber) {
+        metaSignal = {
+          evidence: 'React internal Fiber/Container properties detected on DOM nodes'
+        };
+      } else if (hasReactAttr) {
         metaSignal = {
           evidence: 'DOM element with data-reactroot attribute detected'
+        };
+      } else if (hasNextJs) {
+        metaSignal = {
+          evidence: 'Next.js React runtime markers (__next_f / __NEXT_DATA__) detected'
         };
       }
     } else if (typeof document !== 'undefined') {

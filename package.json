@@ -1,13 +1,13 @@
 {
   "name": "website-upgrade-detector",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Microsoft Edge Manifest V3 extension to detect website libraries and check for latest npm versions",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "package": "npm run build && powershell -Command \"New-Item -ItemType Directory -Force -Path dist-zip; Compress-Archive -Path dist\\* -DestinationPath dist-zip\\website-upgrade-detector-v1.0.0.zip -Force\"",
+    "package": "npm run build && powershell -Command \"New-Item -ItemType Directory -Force -Path dist-zip; Compress-Archive -Path dist\\* -DestinationPath dist-zip\\website-upgrade-detector-v1.0.1.zip -Force\"",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

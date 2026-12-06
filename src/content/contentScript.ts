@@ -228,6 +228,40 @@ export function extractPageSignals(): DetectionContext {
         stylesheets.push({ text: text.slice(0, 500) });
       }
     });
+
+    // Inspect accessible CSSOM rules & computed Tailwind custom properties (for external/bundled CSS like Next.js)
+    try {
+      const rootStyle = window.getComputedStyle(document.documentElement);
+      const bodyStyle = document.body ? window.getComputedStyle(document.body) : null;
+      const twProps = ['--tw-border-spacing-x', '--tw-translate-x', '--tw-scale-x', '--tw-ring-offset-width'];
+      const hasTwComputed = twProps.some(
+        (prop) =>
+          (rootStyle.getPropertyValue(prop) || '').trim() !== '' ||
+          (bodyStyle && (bodyStyle.getPropertyValue(prop) || '').trim() !== '')
+      );
+      if (hasTwComputed) {
+        stylesheets.push({ text: '/* computed:--tw-border-spacing-x */' });
+      }
+    } catch {}
+
+    try {
+      for (let i = 0; i < document.styleSheets.length; i++) {
+        try {
+          const rules = document.styleSheets[i].cssRules;
+          if (!rules) continue;
+          const limit = Math.min(rules.length, 15);
+          for (let j = 0; j < limit; j++) {
+            const cssText = rules[j]?.cssText || '';
+            if (cssText.includes('--tw-') || cssText.includes('--bs-')) {
+              stylesheets.push({ text: cssText.slice(0, 300) });
+              break;
+            }
+          }
+        } catch {
+          // Cross-origin stylesheet access throws SecurityError; ignore safely
+        }
+      }
+    } catch {}
   } catch {}
 
   // 4. Extract Key Framework DOM Attributes
@@ -245,6 +279,41 @@ export function extractPageSignals(): DetectionContext {
     // React data-reactroot
     if (document.querySelector('[data-reactroot], [data-reactid]')) {
       domAttributes.push({ name: 'data-reactroot', value: 'true' });
+    }
+
+    // React Fiber / Container runtime properties on DOM nodes (Next.js, Vite, CRA production builds)
+    const reactPrefixes = [
+      '__reactContainer$',
+      '__reactFiber$',
+      '__reactProps$',
+      '__reactInternalInstance$',
+      '_reactRootContainer'
+    ];
+    const candidateNodes: Element[] = [];
+    if (document.body) candidateNodes.push(document.body);
+    const nextRoot = document.getElementById('__next');
+    if (nextRoot) candidateNodes.push(nextRoot);
+    const appRoot = document.getElementById('root') || document.getElementById('app');
+    if (appRoot) candidateNodes.push(appRoot);
+    if (document.body?.children) {
+      const childLimit = Math.min(document.body.children.length, 8);
+      for (let i = 0; i < childLimit; i++) {
+        candidateNodes.push(document.body.children[i]);
+      }
+    }
+    let foundReactFiber = false;
+    for (const node of candidateNodes) {
+      const keys = Object.keys(node);
+      if (keys.some((k) => reactPrefixes.some((prefix) => k.startsWith(prefix)))) {
+        foundReactFiber = true;
+        break;
+      }
+    }
+    if (foundReactFiber) {
+      domAttributes.push({ name: 'react-fiber', value: 'true' });
+    }
+    if (win.__NEXT_DATA__ || Array.isArray(win.__next_f)) {
+      domAttributes.push({ name: 'nextjs-react', value: 'true' });
     }
 
     // Vue scoped data-v-*

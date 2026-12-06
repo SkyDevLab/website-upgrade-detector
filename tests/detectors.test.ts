@@ -227,4 +227,23 @@ describe('Modular Detectors', () => {
     expect(names).toContain('Axios');
     expect(names).toContain('Three.js');
   });
+
+  it('detects production Next.js React and Tailwind CSS without global window variables', () => {
+    const detected = runAllDetectors({
+      windowObj: {},
+      scripts: [{ src: 'https://www.magnusminds.net/_next/static/chunks/main-app-c62b87e753a92649.js' }],
+      stylesheets: [
+        { href: 'https://www.magnusminds.net/_next/static/css/910ced555a202af6.css' },
+        { text: '/* computed:--tw-border-spacing-x */' }
+      ],
+      domAttributes: [
+        { name: 'react-fiber', value: 'true' },
+        { name: 'nextjs-react', value: 'true' }
+      ]
+    });
+
+    const names = detected.map((d) => d.name);
+    expect(names).toContain('React');
+    expect(names).toContain('Tailwind CSS');
+  });
 });
